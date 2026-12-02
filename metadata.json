@@ -1,0 +1,5 @@
+{
+  "name": "RepoStore",
+  "description": "RepoStore is an open-source Android app store for discovering, downloading, and installing apps directly from GitHub releases.",
+  "requestFramePermissions": []
+}
