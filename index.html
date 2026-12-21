@@ -92,6 +92,12 @@
                     <span class="stat-label">Downloads</span>
                 </div>
                 <div class="stat-divider"></div>
+                <div class="stat-item" id="stat-apps">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span class="stat-value" id="listed-apps-count">—</span>
+                    <span class="stat-label">Listed Apps</span>
+                </div>
+                <div class="stat-divider"></div>
                 <div class="stat-item" id="stat-forks">
                     <i class="fa-solid fa-code-fork"></i>
                     <span class="stat-value" id="forks-count">—</span>
@@ -213,6 +219,30 @@
                         <i class="fa-solid fa-infinity"></i>
                     </div>
                     <div class="infinity-apps" id="infinity-apps"></div>
+                </div>
+            </div>
+
+            <div class="catalog-summary" id="catalog-summary">
+                <div class="catalog-summary-item">
+                    <strong id="catalog-total-apps">—</strong>
+                    <span>Total listed apps</span>
+                </div>
+                <div class="catalog-summary-item">
+                    <strong id="catalog-total-categories">—</strong>
+                    <span>Categories</span>
+                </div>
+                <div class="catalog-summary-item">
+                    <strong id="catalog-active-count">—</strong>
+                    <span>Showing in selected</span>
+                </div>
+            </div>
+
+            <div class="catalog-categories" id="catalog-categories" role="group" aria-label="Filter apps by category"></div>
+
+            <div class="catalog-list-wrap" id="catalog-list-wrap" hidden>
+                <div class="catalog-list-grid" id="catalog-list-grid"></div>
+                <div class="text-center">
+                    <button type="button" class="btn btn-secondary mt-4" id="catalog-show-more" hidden>Show more apps</button>
                 </div>
             </div>
 

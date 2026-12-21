@@ -522,6 +522,10 @@ h4 {
     color: #8b5cf6;
 }
 
+#stat-apps i {
+    color: #3b82f6;
+}
+
 .stat-value {
     font-size: 1.35rem;
     font-weight: 700;
@@ -2858,5 +2862,179 @@ h4 {
 
     .app-screenshots-strip img {
         height: 280px;
+    }
+}
+
+/* ==========================================
+   Catalog Categories & Totals (#catalog-infinity)
+   ========================================== */
+.catalog-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin: 24px auto 20px;
+    max-width: 720px;
+}
+
+.catalog-summary-item {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 12px 22px;
+    min-width: 150px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.catalog-summary-item strong {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.catalog-summary-item span {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.catalog-categories {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    max-width: 1040px;
+    margin: 0 auto 28px;
+}
+
+.catalog-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--transition), color var(--transition), background-color var(--transition);
+}
+
+.catalog-cat-pill:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.catalog-cat-pill.active {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+.catalog-cat-count {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+.catalog-cat-pill.active .catalog-cat-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.catalog-list-wrap {
+    margin: 8px auto 16px;
+}
+
+.catalog-list-wrap[hidden] {
+    display: none;
+}
+
+.catalog-list-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+}
+
+.catalog-list-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    min-width: 0;
+    transition: border-color var(--transition), transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .catalog-list-card:hover {
+        border-color: var(--accent-primary);
+        transform: translateY(-2px);
+    }
+}
+
+.catalog-list-card img {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: contain;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    padding: 4px;
+    flex-shrink: 0;
+}
+
+.catalog-list-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.catalog-list-info strong {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.catalog-list-info span {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 992px) {
+    .catalog-list-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .catalog-summary-item {
+        min-width: 120px;
+        flex: 1;
+        padding: 10px 12px;
+    }
+
+    .catalog-list-grid {
+        grid-template-columns: 1fr;
     }
 }

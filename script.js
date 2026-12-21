@@ -429,6 +429,56 @@ document.addEventListener('DOMContentLoaded', () => {
             return slot;
         }
 
+        const listedAppsEl = document.getElementById('listed-apps-count');
+        const totalAppsEl = document.getElementById('catalog-total-apps');
+        const totalCatsEl = document.getElementById('catalog-total-categories');
+        const activeCountEl = document.getElementById('catalog-active-count');
+        const categoriesEl = document.getElementById('catalog-categories');
+        const listWrapEl = document.getElementById('catalog-list-wrap');
+        const listGridEl = document.getElementById('catalog-list-grid');
+        const showMoreBtn = document.getElementById('catalog-show-more');
+        const LIST_PAGE_SIZE = 12;
+
+        function formatCategoryLabel(slug) {
+            return String(slug || '')
+                .replace(/[-_]+/g, ' ')
+                .replace(/\b\w/g, c => c.toUpperCase());
+        }
+
+        function buildCatalogCard(app) {
+            const card = document.createElement('a');
+            card.className = 'catalog-list-card';
+            const repoSlug = app.fullName || '';
+            card.href = repoSlug
+                ? `app.html?repo=${encodeURIComponent(repoSlug)}`
+                : (isSafeHttpsUrl(app.htmlUrl) ? app.htmlUrl : 'https://github.com/samyak2403/awesome-repostore');
+
+            const fallbackAvatar = app.owner && app.owner.avatarUrl && isSafeHttpsUrl(app.owner.avatarUrl)
+                ? app.owner.avatarUrl
+                : 'images/icon.png';
+            const img = document.createElement('img');
+            img.src = getAppImageUrl(app) || fallbackAvatar;
+            img.alt = app.name;
+            img.loading = 'lazy';
+            img.addEventListener('error', () => {
+                if (img.src !== fallbackAvatar) img.src = fallbackAvatar;
+            });
+
+            const info = document.createElement('div');
+            info.className = 'catalog-list-info';
+            const name = document.createElement('strong');
+            name.textContent = app.name;
+            const meta = document.createElement('span');
+            const langPart = app.language ? ` · ${app.language}` : '';
+            meta.textContent = `${formatNumber(app.stargazersCount || 0)} stars${langPart}`;
+            info.appendChild(name);
+            info.appendChild(meta);
+
+            card.appendChild(img);
+            card.appendChild(info);
+            return card;
+        }
+
         updateInfinityScale();
         window.addEventListener('resize', updateInfinityScale);
 
@@ -445,32 +495,125 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('No catalog apps found');
                 }
 
-                const slotCount = Math.min(ORBIT_SLOTS, allApps.length);
+                // Count every category across the full catalog.
+                const categoryCounts = new Map();
+                allApps.forEach(app => {
+                    if (!Array.isArray(app.categories)) return;
+                    const unique = new Set(app.categories);
+                    unique.forEach(cat => {
+                        if (cat) categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+                    });
+                });
+                const sortedCategories = Array.from(categoryCounts.entries())
+                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+                // Populate hero + section totals.
+                if (listedAppsEl) animateCount(listedAppsEl, allApps.length);
+                if (totalAppsEl) totalAppsEl.textContent = allApps.length.toLocaleString();
+                if (totalCatsEl) totalCatsEl.textContent = sortedCategories.length.toLocaleString();
+
+                let activeCategory = 'all';
+                let activeApps = allApps;
+                let visibleLimit = LIST_PAGE_SIZE;
                 let nextIndex = 0;
 
                 function updateStatus() {
                     if (!infinityStatusEl) return;
-                    const current = ((nextIndex - 1 + allApps.length) % allApps.length) + 1;
-                    infinityStatusEl.textContent = `All ${allApps.length.toLocaleString()} apps · Running ${current.toLocaleString()}/${allApps.length.toLocaleString()} from awesome-repostore`;
+                    const current = ((nextIndex - 1 + activeApps.length) % activeApps.length) + 1;
+                    const label = activeCategory === 'all'
+                        ? `All ${activeApps.length.toLocaleString()} apps`
+                        : `${formatCategoryLabel(activeCategory)} (${activeApps.length.toLocaleString()})`;
+                    infinityStatusEl.textContent = `${label} · Running ${current.toLocaleString()}/${activeApps.length.toLocaleString()} from awesome-repostore`;
                 }
 
-                infinityAppsEl.textContent = '';
-                for (let i = 0; i < slotCount; i++) {
-                    const slot = createInfinitySlot(i, slotCount);
-                    applyAppToChip(slot, allApps[nextIndex]);
-                    nextIndex = (nextIndex + 1) % allApps.length;
+                function renderOrbitSlots() {
+                    const slotCount = Math.min(ORBIT_SLOTS, activeApps.length);
+                    nextIndex = 0;
+                    infinityAppsEl.textContent = '';
 
-                    // Swap seamlessly to the next app each time a slot passes behind the center ∞ badge.
-                    slot.link.addEventListener('animationiteration', () => {
-                        applyAppToChip(slot, allApps[nextIndex]);
-                        nextIndex = (nextIndex + 1) % allApps.length;
-                        updateStatus();
+                    for (let i = 0; i < slotCount; i++) {
+                        const slot = createInfinitySlot(i, slotCount);
+                        applyAppToChip(slot, activeApps[nextIndex]);
+                        nextIndex = (nextIndex + 1) % activeApps.length;
+
+                        // Swap seamlessly to the next app each time a slot passes behind the center ∞ badge.
+                        slot.link.addEventListener('animationiteration', () => {
+                            applyAppToChip(slot, activeApps[nextIndex]);
+                            nextIndex = (nextIndex + 1) % activeApps.length;
+                            updateStatus();
+                        });
+
+                        infinityAppsEl.appendChild(slot.link);
+                    }
+                    updateStatus();
+                }
+
+                function renderAppList() {
+                    if (!listWrapEl || !listGridEl) return;
+                    listGridEl.textContent = '';
+                    const slice = activeApps.slice(0, visibleLimit);
+                    slice.forEach(app => listGridEl.appendChild(buildCatalogCard(app)));
+                    listWrapEl.hidden = slice.length === 0;
+                    if (showMoreBtn) {
+                        const remaining = activeApps.length - visibleLimit;
+                        showMoreBtn.hidden = remaining <= 0;
+                        if (remaining > 0) {
+                            showMoreBtn.textContent = `Show more apps (${remaining.toLocaleString()} remaining)`;
+                        }
+                    }
+                }
+
+                function selectCategory(slug) {
+                    activeCategory = slug;
+                    activeApps = slug === 'all'
+                        ? allApps
+                        : allApps.filter(app => Array.isArray(app.categories) && app.categories.includes(slug));
+                    visibleLimit = LIST_PAGE_SIZE;
+
+                    if (activeCountEl) activeCountEl.textContent = activeApps.length.toLocaleString();
+                    if (categoriesEl) {
+                        categoriesEl.querySelectorAll('.catalog-cat-pill').forEach(btn => {
+                            const isActive = btn.dataset.category === slug;
+                            btn.classList.toggle('active', isActive);
+                            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                        });
+                    }
+
+                    renderOrbitSlots();
+                    renderAppList();
+                }
+
+                if (categoriesEl) {
+                    categoriesEl.textContent = '';
+                    const entries = [['all', allApps.length], ...sortedCategories];
+                    entries.forEach(([slug, count]) => {
+                        const pill = document.createElement('button');
+                        pill.type = 'button';
+                        pill.className = 'catalog-cat-pill';
+                        pill.dataset.category = slug;
+                        pill.setAttribute('aria-pressed', 'false');
+
+                        const label = document.createElement('span');
+                        label.textContent = slug === 'all' ? 'All Apps' : formatCategoryLabel(slug);
+                        const badge = document.createElement('span');
+                        badge.className = 'catalog-cat-count';
+                        badge.textContent = count.toLocaleString();
+
+                        pill.appendChild(label);
+                        pill.appendChild(badge);
+                        pill.addEventListener('click', () => selectCategory(slug));
+                        categoriesEl.appendChild(pill);
                     });
-
-                    infinityAppsEl.appendChild(slot.link);
                 }
 
-                updateStatus();
+                if (showMoreBtn) {
+                    showMoreBtn.addEventListener('click', () => {
+                        visibleLimit += LIST_PAGE_SIZE;
+                        renderAppList();
+                    });
+                }
+
+                selectCategory('all');
             })
             .catch(err => {
                 console.warn('Could not fetch awesome-repostore catalog:', err);
