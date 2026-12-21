@@ -150,23 +150,58 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(update);
     }
 
-    // Fetch repo info (stars + forks)
-    fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`)
-        .then(res => res.json())
-        .then(data => {
-            const starsEl = document.getElementById('stars-count');
-            const forksEl = document.getElementById('forks-count');
-            if (starsEl && data.stargazers_count !== undefined) {
-                animateCount(starsEl, data.stargazers_count);
-            }
-            if (forksEl && data.forks_count !== undefined) {
-                animateCount(forksEl, data.forks_count);
-            }
-        })
-        .catch(() => {
-            const s = document.getElementById('stars-count'); if(s) s.textContent = '300+';
-            const f = document.getElementById('forks-count'); if(f) f.textContent = '—';
+    // Cached fallback from data/github-stats.json when api.github.com is rate-limited.
+    let githubFallbackPromise = null;
+    function loadGithubFallback() {
+        if (!githubFallbackPromise) {
+            githubFallbackPromise = fetch('data/github-stats.json', { cache: 'no-cache' })
+                .then(res => (res.ok ? res.json() : Promise.reject(new Error('not ok'))))
+                .catch(() => null);
+        }
+        return githubFallbackPromise;
+    }
+
+    function renderApkQr(apkUrl) {
+        const qrContainer = document.getElementById('apk-qrcode');
+        if (!apkUrl || !qrContainer || typeof QRCode === 'undefined' || qrContainer.childElementCount > 0) return;
+        new QRCode(qrContainer, {
+            text: apkUrl,
+            width: 128,
+            height: 128,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.L
         });
+    }
+
+    // Fetch repo info (stars + forks) only on pages that display them.
+    const starsEl = document.getElementById('stars-count');
+    const forksEl = document.getElementById('forks-count');
+    if (starsEl || forksEl) {
+        fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`)
+            .then(res => {
+                if (!res.ok) throw new Error('API rate limit or network error');
+                return res.json();
+            })
+            .then(data => {
+                if (starsEl && Number.isFinite(data.stargazers_count)) {
+                    animateCount(starsEl, data.stargazers_count);
+                }
+                if (forksEl && Number.isFinite(data.forks_count)) {
+                    animateCount(forksEl, data.forks_count);
+                }
+            })
+            .catch(() => loadGithubFallback().then(fb => {
+                if (starsEl) {
+                    if (fb && Number.isFinite(Number(fb.stars))) animateCount(starsEl, Number(fb.stars));
+                    else starsEl.textContent = '1.5K';
+                }
+                if (forksEl) {
+                    if (fb && Number.isFinite(Number(fb.forks))) animateCount(forksEl, Number(fb.forks));
+                    else forksEl.textContent = '—';
+                }
+            }));
+    }
 
     // Fallback download counts (kept roughly in sync with data/*.json). Used
     // only when the local stat files can't be loaded.
@@ -174,16 +209,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const IZZY_FALLBACK_COUNT = 38932;
 
     // Fetch GitHub release downloads (and the latest APK url for the QR code).
-    // Returns the GitHub download total; resolves to 0 if the request fails.
+    // Falls back to data/github-stats.json if api.github.com fails or is rate-limited.
     function getGithubDownloads() {
-        return fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases`)
-            .then(res => res.json())
+        return fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases?per_page=100`)
+            .then(res => {
+                if (!res.ok) throw new Error('API rate limit or network error');
+                return res.json();
+            })
             .then(releases => {
+                if (!Array.isArray(releases)) throw new Error('Invalid releases payload');
                 let githubDownloads = 0;
                 let latestApkUrl = null;
 
                 releases.forEach((release, index) => {
-                    release.assets.forEach(asset => {
+                    (release.assets || []).forEach(asset => {
                         githubDownloads += asset.download_count;
                         if (index === 0 && asset.name.endsWith('.apk') && !latestApkUrl) {
                             latestApkUrl = asset.browser_download_url;
@@ -191,23 +230,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 });
 
-                if (latestApkUrl) {
-                    const qrContainer = document.getElementById('apk-qrcode');
-                    if (qrContainer) {
-                        new QRCode(qrContainer, {
-                            text: latestApkUrl,
-                            width: 128,
-                            height: 128,
-                            colorDark : "#000000",
-                            colorLight : "#ffffff",
-                            correctLevel : QRCode.CorrectLevel.L
-                        });
-                    }
-                }
-
+                renderApkQr(latestApkUrl);
                 return githubDownloads;
             })
-            .catch(() => 0);
+            .catch(() => loadGithubFallback().then(fb => {
+                if (fb) renderApkQr(fb.latestApkUrl);
+                const n = fb ? Number(fb.downloads) : NaN;
+                return Number.isFinite(n) ? n : 0;
+            }));
     }
 
     // Combined total = GitHub + F-Droid + IzzyOnDroid downloads.
@@ -260,7 +290,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const avatarImg = document.createElement('img');
         avatarImg.className = 'contributor-avatar';
-        avatarImg.src = contributor.avatar_url + '&s=150';
+        const avatarSep = contributor.avatar_url.includes('?') ? '&' : '?';
+        avatarImg.src = contributor.avatar_url + avatarSep + 's=150';
         avatarImg.alt = contributor.login;
         avatarImg.loading = 'lazy';
         avatarWrapper.appendChild(avatarImg);
@@ -284,19 +315,169 @@ document.addEventListener('DOMContentLoaded', () => {
         contributors.forEach((c, i) => track.appendChild(buildContributorCard(c, i)));
     }
 
-    fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contributors?per_page=100`)
-        .then(res => {
-            if (!res.ok) throw new Error('API rate limit or network error');
-            return res.json();
-        })
-        .then(contributors => {
-            if (Array.isArray(contributors) && contributors.length > 0) {
-                const realContributors = contributors.filter(c => c.type === 'User');
-                populateMarquee(realContributors);
+    const contributorsTrack = document.getElementById('contributors-track');
+    if (contributorsTrack) {
+        function loadContributorsFallback() {
+            return fetch('data/contributors.json', { cache: 'no-cache' })
+                .then(res => (res.ok ? res.json() : Promise.reject(new Error('Fallback load failed'))))
+                .then(contributors => {
+                    if (Array.isArray(contributors) && contributors.length > 0) {
+                        populateMarquee(contributors.filter(c => c.type === 'User'));
+                    }
+                })
+                .catch(err => {
+                    console.warn('Could not load fallback contributors:', err);
+                });
+        }
+
+        fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contributors?per_page=100`)
+            .then(res => {
+                if (!res.ok) throw new Error('API rate limit or network error');
+                return res.json();
+            })
+            .then(contributors => {
+                const realContributors = Array.isArray(contributors)
+                    ? contributors.filter(c => c.type === 'User')
+                    : [];
+                if (realContributors.length > 0) {
+                    populateMarquee(realContributors);
+                } else {
+                    return loadContributorsFallback();
+                }
+            })
+            .catch(() => loadContributorsFallback());
+    }
+
+    /**
+     * Live Infinity Catalog (awesome-repostore)
+     */
+    const infinityViewport = document.getElementById('infinity-viewport');
+    const infinityAppsEl = document.getElementById('infinity-apps');
+    const infinityStatusEl = document.getElementById('infinity-status');
+
+    if (infinityViewport && infinityAppsEl) {
+        const CATALOG_URL = 'https://raw.githubusercontent.com/samyak2403/awesome-repostore/main/catalog/categories/all.json';
+        const ORBIT_SLOTS = 20;
+
+        function updateInfinityScale() {
+            const width = infinityViewport.clientWidth || 960;
+            const scale = Math.min(1, width / 960);
+            infinityViewport.style.setProperty('--infinity-scale', scale.toFixed(4));
+        }
+
+        function isSafeHttpsUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === 'https:';
+            } catch {
+                return false;
             }
-        })
-        .catch(err => {
-            console.warn('Could not fetch contributors:', err);
-        });
+        }
+
+        function getAppImageUrl(app) {
+            if (app.iconUrl && isSafeHttpsUrl(app.iconUrl)) {
+                return app.iconUrl;
+            }
+            const avatarUrl = app.owner && app.owner.avatarUrl;
+            return avatarUrl && isSafeHttpsUrl(avatarUrl) ? avatarUrl : '';
+        }
+
+        function applyAppToChip(slot, app) {
+            const starsText = `${formatNumber(app.stargazersCount || 0)} stars`;
+            const repoSlug = app.fullName || '';
+            slot.link.href = repoSlug
+                ? `app.html?repo=${encodeURIComponent(repoSlug)}`
+                : (isSafeHttpsUrl(app.htmlUrl) ? app.htmlUrl : 'https://github.com/samyak2403/awesome-repostore');
+            slot.link.setAttribute('aria-label', `${app.name} (${starsText}) — view details`);
+
+            const fallbackAvatar = app.owner && app.owner.avatarUrl && isSafeHttpsUrl(app.owner.avatarUrl)
+                ? app.owner.avatarUrl
+                : '';
+            slot.fallbackAvatar = fallbackAvatar;
+            slot.img.alt = app.name;
+            slot.img.src = getAppImageUrl(app) || fallbackAvatar;
+
+            slot.title.textContent = app.name;
+            slot.meta.textContent = starsText;
+        }
+
+        function createInfinitySlot(index, total) {
+            const link = document.createElement('a');
+            link.className = 'infinity-app';
+            link.style.setProperty('--i', String(index));
+            link.style.setProperty('--total', String(total));
+
+            const img = document.createElement('img');
+            img.loading = 'eager';
+            const tooltip = document.createElement('div');
+            tooltip.className = 'infinity-tooltip';
+            const title = document.createElement('strong');
+            const meta = document.createElement('span');
+            tooltip.appendChild(title);
+            tooltip.appendChild(meta);
+
+            link.appendChild(img);
+            link.appendChild(tooltip);
+
+            const slot = { link, img, title, meta, fallbackAvatar: '' };
+            img.addEventListener('error', () => {
+                if (slot.fallbackAvatar && img.src !== slot.fallbackAvatar) {
+                    img.src = slot.fallbackAvatar;
+                }
+            });
+
+            return slot;
+        }
+
+        updateInfinityScale();
+        window.addEventListener('resize', updateInfinityScale);
+
+        fetch(CATALOG_URL, { cache: 'no-cache' })
+            .then(res => {
+                if (!res.ok) throw new Error('Catalog fetch failed');
+                return res.json();
+            })
+            .then(data => {
+                const repos = Array.isArray(data.repositories) ? data.repositories : [];
+                const allApps = repos.filter(r => r && r.name && getAppImageUrl(r));
+
+                if (allApps.length === 0) {
+                    throw new Error('No catalog apps found');
+                }
+
+                const slotCount = Math.min(ORBIT_SLOTS, allApps.length);
+                let nextIndex = 0;
+
+                function updateStatus() {
+                    if (!infinityStatusEl) return;
+                    const current = ((nextIndex - 1 + allApps.length) % allApps.length) + 1;
+                    infinityStatusEl.textContent = `All ${allApps.length.toLocaleString()} apps · Running ${current.toLocaleString()}/${allApps.length.toLocaleString()} from awesome-repostore`;
+                }
+
+                infinityAppsEl.textContent = '';
+                for (let i = 0; i < slotCount; i++) {
+                    const slot = createInfinitySlot(i, slotCount);
+                    applyAppToChip(slot, allApps[nextIndex]);
+                    nextIndex = (nextIndex + 1) % allApps.length;
+
+                    // Swap seamlessly to the next app each time a slot passes behind the center ∞ badge.
+                    slot.link.addEventListener('animationiteration', () => {
+                        applyAppToChip(slot, allApps[nextIndex]);
+                        nextIndex = (nextIndex + 1) % allApps.length;
+                        updateStatus();
+                    });
+
+                    infinityAppsEl.appendChild(slot.link);
+                }
+
+                updateStatus();
+            })
+            .catch(err => {
+                console.warn('Could not fetch awesome-repostore catalog:', err);
+                if (infinityStatusEl) {
+                    infinityStatusEl.textContent = 'Live catalog temporarily unavailable';
+                }
+            });
+    }
 
 });

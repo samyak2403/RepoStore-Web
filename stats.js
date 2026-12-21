@@ -91,8 +91,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { labels, dataPoints, grandTotal };
             })
             .catch(err => {
-                console.error('Error fetching release data:', err);
-                return { labels: [], dataPoints: [], grandTotal: 0 };
+                console.warn('Using fallback count for GitHub downloads:', err);
+                return loadLocalCount(
+                    'data/github-stats.json', 0,
+                    document.getElementById('total-downloads-val')
+                ).then(fallbackTotal => ({
+                    labels: ['Total GitHub Downloads'],
+                    dataPoints: [fallbackTotal],
+                    grandTotal: fallbackTotal
+                }));
             });
     }
 

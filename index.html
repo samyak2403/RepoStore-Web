@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' https://raw.githubusercontent.com https://fdroid.gitlab.io https://gitlab.com https://avatars.githubusercontent.com data:; connect-src 'self' https://api.github.com;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' https://raw.githubusercontent.com https://fdroid.gitlab.io https://gitlab.com https://avatars.githubusercontent.com data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com;">
     <meta name="description" content="RepoStore is an open-source Android app store for discovering, downloading, and installing apps directly from GitHub releases.">
     <title>RepoStore - The App Store for GitHub Releases</title>
     <!-- Google Fonts -->
@@ -180,6 +180,46 @@
                     <p>Tracks installations and detects when updates are available. Shows an Open button for installed
                         apps to keep you in the loop.</p>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Infinity Catalog Section -->
+    <section id="catalog-infinity" class="catalog-infinity section-padding reveal">
+        <div class="container">
+            <div class="section-header text-center max-w-2xl mx-auto">
+                <div class="badge infinity-badge">
+                    <span class="badge-dot"></span>
+                    <span id="infinity-status">Loading live catalog…</span>
+                </div>
+                <h2>Endless open-source apps, <span class="text-gradient">all in one store</span></h2>
+                <p>Browse every verified Android app from <a href="https://github.com/samyak2403/awesome-repostore" target="_blank" rel="noopener noreferrer" class="text-accent">samyak2403/awesome-repostore</a>. Hover to pause and click any app to view its details.</p>
+            </div>
+
+            <div class="infinity-viewport" id="infinity-viewport">
+                <div class="infinity-stage" id="infinity-stage" aria-label="Live apps from awesome-repostore moving in an infinity loop">
+                    <svg class="infinity-track-svg" viewBox="0 0 960 380" width="960" height="380" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="infinity-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#2563eb" />
+                                <stop offset="50%" stop-color="#8b5cf6" />
+                                <stop offset="100%" stop-color="#ec4899" />
+                            </linearGradient>
+                        </defs>
+                        <path class="infinity-track-base" d="M 480 190 C 565 50 865 50 865 190 C 865 330 565 330 480 190 C 395 50 95 50 95 190 C 95 330 395 330 480 190 Z" />
+                        <path class="infinity-track-glow" d="M 480 190 C 565 50 865 50 865 190 C 865 330 565 330 480 190 C 395 50 95 50 95 190 C 95 330 395 330 480 190 Z" />
+                    </svg>
+                    <div class="infinity-center" aria-hidden="true">
+                        <i class="fa-solid fa-infinity"></i>
+                    </div>
+                    <div class="infinity-apps" id="infinity-apps"></div>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <a href="https://github.com/samyak2403/awesome-repostore" target="_blank" rel="noopener noreferrer" class="btn btn-secondary mt-4">
+                    <i class="fa-brands fa-github"></i> Explore awesome-repostore
+                </a>
             </div>
         </div>
     </section>

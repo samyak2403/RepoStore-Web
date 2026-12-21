@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' https://raw.githubusercontent.com https://fdroid.gitlab.io https://gitlab.com https://avatars.githubusercontent.com data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com;">
+    <meta name="description" content="Explore open-source Android app details, APK downloads, security checks, screenshots, and release notes on RepoStore.">
+    <title>RepoStore - App Details</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="images/icon.png">
+    <link rel="apple-touch-icon" href="images/icon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <a href="index.html" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 8px;">
+                    <img src="images/icon.png" alt="RepoStore Logo" class="logo-img"> RepoStore
+                </a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html#features">Features</a></li>
+                <li><a href="index.html#catalog-infinity">Apps</a></li>
+                <li><a href="docs.html">Docs</a></li>
+                <li><a href="check.html">Check</a></li>
+                <li><a href="stats.html">Stats</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button id="theme-toggle" class="icon-btn" aria-label="Toggle Dark Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <a href="https://github.com/samyak2403/RepoStore" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="GitHub Repository">
+                    <i class="fa-brands fa-github"></i>
+                </a>
+                <a href="index.html#download" class="btn btn-primary nav-download">Download</a>
+                <button class="menu-toggle icon-btn" id="mobile-menu-btn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobile-menu">
+            <ul>
+                <li><a href="index.html#features">Features</a></li>
+                <li><a href="index.html#catalog-infinity">Apps</a></li>
+                <li><a href="docs.html">Docs</a></li>
+                <li><a href="check.html">Check</a></li>
+                <li><a href="stats.html">Stats</a></li>
+                <li><a href="index.html#download" class="btn btn-primary"
+                        style="display: inline-block; text-align: center; width: 100%;">Download Latest</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- App Details Section -->
+    <main class="app-page">
+        <div class="container">
+            <a href="index.html#catalog-infinity" class="app-back-link">
+                <i class="fa-solid fa-arrow-left"></i> Back to RepoStore
+            </a>
+
+            <div id="app-state" class="app-state">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Loading app details…</span>
+            </div>
+
+            <article id="app-content" hidden>
+                <!-- Store Hero -->
+                <section class="app-hero-card">
+                    <div class="app-hero-top">
+                        <img id="app-icon" class="app-hero-icon" src="images/icon.png" alt="">
+                        <div class="app-hero-meta">
+                            <div class="app-hero-badges" id="app-badges"></div>
+                            <h1 id="app-name"></h1>
+                            <a id="app-developer" class="app-developer" target="_blank" rel="noopener noreferrer"></a>
+                            <p id="app-description" class="app-description"></p>
+                        </div>
+                    </div>
+                    <div class="app-hero-actions" id="app-actions"></div>
+                </section>
+
+                <!-- Key Metrics -->
+                <section class="app-metrics" id="app-metrics"></section>
+
+                <!-- Screenshots -->
+                <section class="app-card" id="app-screenshots-section" hidden>
+                    <h2 class="app-card-title"><i class="fa-regular fa-images"></i> Screenshots</h2>
+                    <div class="app-screenshots-strip" id="app-screenshots"></div>
+                </section>
+
+                <!-- Main Grid -->
+                <div class="app-grid">
+                    <div class="app-main-col">
+                        <section class="app-card">
+                            <h2 class="app-card-title"><i class="fa-solid fa-circle-info"></i> About this app</h2>
+                            <p id="app-about-text" class="app-about-text"></p>
+                            <div id="app-topics" class="app-chips"></div>
+                        </section>
+
+                        <section class="app-card" id="app-release-section">
+                            <h2 class="app-card-title"><i class="fa-solid fa-bolt"></i> What's new</h2>
+                            <div id="app-release-meta" class="app-release-meta"></div>
+                            <pre id="app-release-notes" class="app-release-notes" hidden></pre>
+                        </section>
+                    </div>
+
+                    <aside class="app-side-col">
+                        <section class="app-card">
+                            <h2 class="app-card-title"><i class="fa-solid fa-shield-halved"></i> APK Security</h2>
+                            <div id="app-security"></div>
+                        </section>
+
+                        <section class="app-card">
+                            <h2 class="app-card-title"><i class="fa-solid fa-list"></i> App info</h2>
+                            <dl id="app-info-list" class="app-info-list"></dl>
+                        </section>
+                    </aside>
+                </div>
+
+                <!-- Related Apps -->
+                <section class="app-card" id="app-related-section" hidden>
+                    <h2 class="app-card-title"><i class="fa-solid fa-layer-group"></i> More apps like this</h2>
+                    <div class="app-related-grid" id="app-related-grid"></div>
+                </section>
+            </article>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="logo">
+                        <img src="images/icon.png" alt="RepoStore Logo" class="logo-img"> RepoStore
+                    </div>
+                    <p>The open source app store for GitHub releases on Android.</p>
+                    <p class="dev-credit">Developed by <a href="https://github.com/samyak2403" target="_blank"
+                            rel="noopener noreferrer" class="text-accent">Samyak Kamble</a></p>
+                </div>
+
+                <div class="footer-links-group">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="docs.html">Developer Docs</a></li>
+                        <li><a href="check.html">Compatibility Checker</a></li>
+                        <li><a href="https://github.com/samyak2403/awesome-repostore" target="_blank" rel="noopener noreferrer">Catalog Source</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-links-group">
+                    <h4>Community</h4>
+                    <ul>
+                        <li><a href="https://github.com/samyak2403/RepoStore/issues">Submit Issue</a></li>
+                        <li><a href="privacy-policy/">Privacy Policy</a></li>
+                        <li><a href="mailto:samyakkamble6659@gmail.com">Support</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 RepoStore. All rights reserved.</p>
+                <div class="social-icons">
+                    <a href="https://github.com/samyak2403/RepoStore" aria-label="GitHub"><i
+                            class="fa-brands fa-github"></i></a>
+                    <a href="#" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
